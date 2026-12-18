@@ -94,7 +94,7 @@ Topics to work through with pseudocode/runnable examples, in order. Done items l
 
 ### Repo-level gaps (not topics — engineering hygiene)
 
-- [ ] Tests for each example (mock LLM/tool, assert control flow: replanning, filtering, lifecycle)
+- [x] Tests for each example (`tests/test_examples.py`, 10 tests: DAG scheduling/replanning, checkpoint resume, capability filtering, plan validation, MCP discovery/routing/argument validation, agent round trip — `python -m unittest discover tests`)
 - [ ] One real-SDK integration example (actual `a2a-sdk` / `mcp` package, not mocks) once the concepts are solid
 - [ ] Architecture diagram per example (mermaid) so a reader gets the shape in 10 seconds
 - [ ] `requirements.txt` / pinned versions for the examples that need dependencies
