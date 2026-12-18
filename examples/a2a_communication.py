@@ -407,3 +407,32 @@ async def main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+# ----------------------------------------------------------------------
+# Reference: the real A2A SDK client (not run by this demo).
+# The SDK client lives in YOUR orchestrator code — it is never passed
+# to the LLM. The LLM only sees Agent Card descriptions and outputs a
+# plan; your code executes the plan with this. Same pattern as MCP:
+# schemas/descriptions into the prompt, client stays in code.
+# Requires: pip install a2a-sdk httpx  (API varies by SDK version)
+# ----------------------------------------------------------------------
+
+async def delegate_with_sdk(base_url: str, task: str) -> None:
+    import httpx
+    from uuid import uuid4
+    from a2a.client import (A2ACardResolver, ClientConfig,
+                            ClientFactory)
+    from a2a.types import Message, Part, Role, TextPart
+
+    async with httpx.AsyncClient() as http:
+        # 1. Fetch the Agent Card from /.well-known/agent-card.json
+        card = await A2ACardResolver(http, base_url).get_agent_card()
+        # 2. Build a client from the card
+        client = ClientFactory(
+            ClientConfig(httpx_client=http)).create(card)
+        # 3. Send the task; stream status updates + artifacts back
+        msg = Message(role=Role.user, message_id=uuid4().hex,
+                      parts=[Part(TextPart(text=task))])
+        async for event in client.send_message(msg):
+            print(event)  # task working -> completed, with artifacts

@@ -114,3 +114,25 @@ decides *which* agents run; A2A is how it talks to agents it doesn't
 own; each remote agent internally runs its own agent loop with MCP
 tools. Next topic in the series: MCP tool communication from scratch
 (tools/list, tools/call, schemas into the LLM, result handling).
+
+## Who uses the A2A SDK client — LLM or your code?
+
+Your code only. The SDK client is never passed to the LLM:
+
+- **LLM** sees Agent Card *descriptions* (name + skills) in its prompt
+  and outputs a structured plan: which agent, what task.
+- **Orchestrator code** takes the plan and calls the SDK client
+  (`A2ACardResolver` to fetch the card, `ClientFactory` to build a
+  client from it, `send_message` to delegate and stream task updates).
+
+```python
+cards = [await resolver.get_agent_card() for url in agent_urls]
+plan = llm.generate(  # LLM only selects
+    system=f"Available agents: {[c.name + ': ' + c.description for c in cards]}",
+    user="payment-service latency is high, investigate")
+await delegate(url_of(plan["agent"]), plan["task"])  # code executes
+```
+
+Same pattern as MCP tools: descriptions/schemas go into the prompt,
+the client stays in your code. The LLM never touches the network —
+that gap is where validation, permissions, timeouts, and tracing live.

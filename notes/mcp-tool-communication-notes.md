@@ -136,3 +136,12 @@ Resources vs Tools vs Prompts in depth; transport (stdio vs
 Streamable HTTP, auth); MCP security (OAuth, prompt injection, tool
 permissions); MCP inside multi-agent systems (per-agent clients and
 registries). See the study checklist in the repo README.
+
+## Who uses the MCP client — LLM or your code?
+
+Your code only, same as A2A. Tool *schemas* (name, description,
+inputSchema) go into the LLM prompt; the LLM returns a tool-call
+request; your Host code validates it and executes it through the MCP
+client (`tools/call`), then appends the result to the conversation.
+The LLM never holds the client and never touches the network — that
+gap is where validation, permissions, timeouts, and tracing live.
