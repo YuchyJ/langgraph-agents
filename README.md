@@ -28,11 +28,58 @@ In production, agents don't query vector stores directly. They call a shared ret
 
 ### 3. Human-in-the-loop gates
 
-Anything irreversible — sending a message, filing a record, spending money — goes through an interrupt node. The graph pauses, a human approves or edits, and execution resumes from the checkpoint. The approval is part of the state, not a side channel.
+Anything irreversible — sending a message, filing a record, sending anything externally — goes through an interrupt node. The graph pauses, a human approves or edits, and execution resumes from the checkpoint. The approval is part of the state, not a side channel.
 
 ### 4. Tracing everything
 
 Every node execution is traced (Langfuse in production) with inputs, outputs, latency, and token counts. When an agent misbehaves, the trace shows which node made the wrong turn — debugging agents without traces is guesswork.
+
+### 5. Agent orchestration & the three loops (`examples/agent_orchestration_loops.py`)
+
+Dependency-free runnable demo of the three nested control loops in a multi-agent system, using a log-debugging scenario (Splunk / Kubernetes / Code agents in parallel, dynamic replanning to a Database agent, RCA synthesis):
+
+- **Agent loop** (inner) — one agent: observe → decide → call tool, bounded by a step budget.
+- **Orchestration loop** (middle) — supervisor schedules a task DAG, runs agent loops in parallel, evaluates, replans/retries, bounded by max iterations.
+- **Workflow loop** (outer) — incident lifecycle state machine with checkpointing: pauses at `AWAITING_APPROVAL`, resumes from checkpoint when the approval event arrives.
+
+```bash
+python examples/agent_orchestration_loops.py
+```
+
+### 6. A2A communication (`examples/a2a_communication.py`, notes in `notes/a2a-communication-notes.md`)
+
+Dependency-free runnable demo of Agent-to-Agent delegation: Agent Card discovery at `/.well-known/agent-card.json`, an application-built registry, capability matching before planning, passing compact skill *descriptions* (never agent instances) to the LLM, plan validation by orchestrator code, and the task lifecycle (submitted → working → completed) with artifacts and a shared `contextId`. MCP is agent → tool; A2A is agent → agent.
+
+```bash
+python examples/a2a_communication.py
+```
+
+### 7. MCP tool communication (`examples/mcp_tool_communication.py`, notes in `notes/mcp-tool-communication-notes.md`)
+
+Dependency-free runnable demo of the MCP lifecycle with mocked JSON-RPC transport: server tool definitions (name + description + JSON Schema + handler), `tools/list` discovery across two servers (Splunk, Kubernetes), namespaced routing, MCP-schema → LLM-schema conversion, and the bounded host loop — the LLM requests a call, the Host validates and executes it via `tools/call`, results go back into the conversation. MCP is not an alternative to function calling: function calling expresses intent, MCP discovers/routes/executes.
+
+```bash
+python examples/mcp_tool_communication.py
+```
+
+## Agentic engineering study checklist
+
+Topics to work through with pseudocode/runnable examples, in order. Done items link to the example in this repo.
+
+- [x] Agent orchestration & control flow — supervisor, DAG scheduling, replanning (`examples/agent_orchestration_loops.py`)
+- [x] Loop engineering — agent / orchestration / workflow loops (`examples/agent_orchestration_loops.py`)
+- [x] A2A communication — Agent Cards, registry, delegation, task lifecycle (`examples/a2a_communication.py`)
+- [x] MCP tool communication — client/server, tools/list, tools/call, schemas into the LLM (`examples/mcp_tool_communication.py`)
+- [ ] **Context engineering & state management** (must learn) — how agents share context, manage state, preserve workflow information. Pseudocode: `StateStore`, `ContextManager`, state propagation, checkpointing.
+- [ ] **Memory engineering** (must learn) — short-term, long-term, episodic, semantic memory. Pseudocode: memory retrieval, write, ranking, consolidation, TTL.
+- [ ] **Reliability & fault tolerance** (must learn) — how agents recover from failures. Pseudocode: retry, timeout, circuit breaker, idempotency, fallback, Saga.
+- [ ] **Observability & distributed tracing** (must learn) — what happened across agents and tools. Pseudocode: trace, spans, correlation IDs, metrics, logging.
+- [ ] **Evaluation & guardrails** (must learn) — measure agent quality, prevent unsafe behavior. Pseudocode: evaluator, critic, validation, approval gates.
+- [ ] **Security & authorization** (must learn) — identity, RBAC, secrets, prompt injection, permissions. Pseudocode: policy engine, authorization, tool permission checks.
+- [ ] **Async execution & event-driven architecture** (important) — long-running workflows, Kafka, streaming, event-driven agents. Pseudocode: event bus, producer, consumer, task resumption.
+- [ ] **Code execution & sandboxing** (important) — let agents execute Python/SQL/shell safely. Pseudocode: sandbox, execution limits, output validation.
+- [ ] **Model routing & cost optimization** (important) — choose models by complexity, latency, cost. Pseudocode: `ModelRouter`, fallback models, token budgets, caching.
+- [ ] **Production deployment & scaling** (important) — deploy and operate distributed agent systems. Pseudocode: worker pools, queues, autoscaling, health checks.
 
 ## Running the example
 
@@ -41,11 +88,11 @@ pip install langgraph
 python examples/research_agent.py
 ```
 
-The example uses a stub retriever and a stub "judge" so it runs without API keys; swap in a real LLM and retriever to make it live.
+The example uses a stub retriever and a stub "judge" so it runs without API keys; swap in a real LLM and retriever to make it live. The orchestration and A2A examples need no dependencies at all.
 
 ## Tech stack
 
-LangGraph · LangChain · MCP · Langfuse · Python
+LangGraph · LangChain · MCP · A2A · Langfuse · Python
 
 ## About
 
