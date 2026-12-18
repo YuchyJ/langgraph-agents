@@ -81,6 +81,24 @@ Topics to work through with pseudocode/runnable examples, in order. Done items l
 - [ ] **Model routing & cost optimization** (important) — choose models by complexity, latency, cost. Pseudocode: `ModelRouter`, fallback models, token budgets, caching.
 - [ ] **Production deployment & scaling** (important) — deploy and operate distributed agent systems. Pseudocode: worker pools, queues, autoscaling, health checks.
 
+### Advanced subtopics (under the checklist above)
+
+- Context & state: context isolation between subagents, context compression/summarization budgets, schema-versioned state contracts
+- Memory: memory poisoning / stale-memory invalidation, per-user memory isolation, retrieval ranking evaluation
+- Reliability: error taxonomy (transient vs permanent vs human-needed), compensation design, loop/oscillation detection between agents
+- Observability: cost-per-successful-task accounting, trace sampling, replaying a failed run from its trace
+- Evaluation: golden datasets per task slice, LLM-as-judge calibration, regression gates in CI
+- Security: indirect prompt injection via tool results and Agent Cards, tool permission tiers (read vs write vs approval), secrets handling for MCP servers
+- Async/events: backpressure, exactly-once illusions (idempotent consumers), dead-letter handling
+- Deployment: graceful shutdown/draining in-flight agent tasks, canary rollout of prompt/model changes
+
+### Repo-level gaps (not topics — engineering hygiene)
+
+- [ ] Tests for each example (mock LLM/tool, assert control flow: replanning, filtering, lifecycle)
+- [ ] One real-SDK integration example (actual `a2a-sdk` / `mcp` package, not mocks) once the concepts are solid
+- [ ] Architecture diagram per example (mermaid) so a reader gets the shape in 10 seconds
+- [ ] `requirements.txt` / pinned versions for the examples that need dependencies
+
 ## Running the example
 
 ```bash
