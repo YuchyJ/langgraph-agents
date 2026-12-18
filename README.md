@@ -46,6 +46,21 @@ Dependency-free runnable demo of the three nested control loops in a multi-agent
 python examples/agent_orchestration_loops.py
 ```
 
+```mermaid
+flowchart TB
+    subgraph Workflow["Workflow loop (outer)"]
+        R[RECEIVED] --> I[INVESTIGATING] --> RC[ROOT_CAUSE_IDENTIFIED]
+        RC --> AP[AWAITING_APPROVAL<br/>checkpoint + pause]
+        AP -->|approval event| RM[REMEDIATING] --> V[VERIFYING] --> CL[CLOSED]
+    end
+    subgraph Orchestration["Orchestration loop (middle)"]
+        T1[T1 Splunk] & T2[T2 K8s] & T3[T3 Code] -->|replan: db timeout| T5[T5 Database]
+        T1 & T2 & T3 & T5 --> T4[T4 RCA]
+    end
+    I -.-> Orchestration
+    T4 -.-> RC
+```
+
 ### 6. A2A communication (`examples/a2a_communication.py`, notes in `notes/a2a-communication-notes.md`)
 
 Dependency-free runnable demo of Agent-to-Agent delegation: Agent Card discovery at `/.well-known/agent-card.json`, an application-built registry, capability matching before planning, passing compact skill *descriptions* (never agent instances) to the LLM, plan validation by orchestrator code, and the task lifecycle (submitted → working → completed) with artifacts and a shared `contextId`. MCP is agent → tool; A2A is agent → agent.
@@ -54,12 +69,41 @@ Dependency-free runnable demo of Agent-to-Agent delegation: Agent Card discovery
 python examples/a2a_communication.py
 ```
 
+```mermaid
+flowchart LR
+    D[Discovery<br/>Agent Cards] --> M[Capability<br/>matching]
+    M --> P[LLM planning<br/>descriptions in,<br/>plan out]
+    P --> V[Validation<br/>orchestrator code]
+    V --> DL[Delegation<br/>A2A client]
+    DL --> E[Remote agents<br/>own loop + MCP tools]
+    E --> A[Artifacts] --> S[Supervisor<br/>synthesis]
+```
+
 ### 7. MCP tool communication (`examples/mcp_tool_communication.py`, notes in `notes/mcp-tool-communication-notes.md`)
 
 Dependency-free runnable demo of the MCP lifecycle with mocked JSON-RPC transport: server tool definitions (name + description + JSON Schema + handler), `tools/list` discovery across two servers (Splunk, Kubernetes), namespaced routing, MCP-schema → LLM-schema conversion, and the bounded host loop — the LLM requests a call, the Host validates and executes it via `tools/call`, results go back into the conversation. MCP is not an alternative to function calling: function calling expresses intent, MCP discovers/routes/executes.
 
 ```bash
 python examples/mcp_tool_communication.py
+```
+
+```mermaid
+sequenceDiagram
+    participant LLM
+    participant Host as Host (your code)
+    participant Client as MCP Client
+    participant Server as MCP Server
+    Host->>Client: tools/list (discovery)
+    Client->>Server: JSON-RPC tools/list
+    Server-->>Host: tool schemas
+    Host->>LLM: schemas in prompt
+    LLM-->>Host: tool call request (nothing executed)
+    Host->>Host: validate tool + arguments
+    Host->>Client: tools/call
+    Client->>Server: JSON-RPC tools/call
+    Server-->>Host: tool result
+    Host->>LLM: result appended to conversation
+    LLM-->>Host: final answer
 ```
 
 ## Agentic engineering study checklist
@@ -96,7 +140,7 @@ Topics to work through with pseudocode/runnable examples, in order. Done items l
 
 - [x] Tests for each example (`tests/test_examples.py`, 10 tests: DAG scheduling/replanning, checkpoint resume, capability filtering, plan validation, MCP discovery/routing/argument validation, agent round trip — `python -m unittest discover tests`)
 - [ ] One real-SDK integration example (actual `a2a-sdk` / `mcp` package, not mocks) once the concepts are solid
-- [ ] Architecture diagram per example (mermaid) so a reader gets the shape in 10 seconds
+- [x] Architecture diagram per example (mermaid in README: orchestration loops, A2A flow, MCP sequence)
 - [ ] `requirements.txt` / pinned versions for the examples that need dependencies
 
 ## Running the example
